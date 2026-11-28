@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { avatarUrl } from '../../../utils/avatar-url';
 
 export type AvatarTone = 'peach' | 'mint' | 'sky' | 'rose' | 'lavender' | 'ink';
 
@@ -11,7 +12,7 @@ const TONES: Record<AvatarTone, string> = {
   ink: 'bg-ink text-surface-raised'
 };
 
-/** Avatar con iniciales sobre un tono pastel. Decorativo: el nombre se muestra aparte. */
+/** Foto HTTPS o iniciales si no hay foto/no carga. Decorativo: el nombre se muestra aparte. */
 @Component({
   selector: 'app-avatar',
   standalone: true,
@@ -22,7 +23,10 @@ const TONES: Record<AvatarTone, string> = {
     [style.height.px]="size()"
     [style.font-size.px]="size() * 0.36"
     aria-hidden="true"
-    >{{ initials() }}</span
+    >@if (photo(); as source) {
+      <img [src]="source" alt="" [width]="size()" [height]="size()" class="h-full w-full rounded-full object-cover"
+        referrerpolicy="no-referrer" (error)="failedUrl.set(source)" />
+    } @else { {{ initials() }} }</span
   >`,
   host: { class: 'inline-flex' }
 })
@@ -30,6 +34,11 @@ export class AvatarComponent {
   readonly name = input('');
   readonly tone = input<AvatarTone | string>('peach');
   readonly size = input(36);
+  protected readonly failedUrl = signal<string | null>(null);
+  protected readonly photo = computed(() => {
+    const source = avatarUrl(this.tone());
+    return source !== this.failedUrl() ? source : null;
+  });
 
   protected readonly initials = computed(() =>
     this.name()

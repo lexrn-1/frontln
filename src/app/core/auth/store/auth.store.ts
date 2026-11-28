@@ -5,6 +5,7 @@ import { AppError } from '../../http/app-error';
 import { CreateProfileRequest, IdentityUser, LoginRequest, RegisterRequest, SessionStatus, UserProfile } from '../models/auth.models';
 import { AuthService } from '../services/auth.service';
 import { IdentityProvider } from '../services/identity-provider';
+import { avatarUrl } from '../../../shared/utils/avatar-url';
 
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
@@ -22,10 +23,13 @@ export class AuthStore {
   readonly profile = this._profile.asReadonly();
   readonly draft = computed<Partial<CreateProfileRequest> | null>(() => {
     if (this._draft()) return this._draft();
-    const name = this._user()?.displayName?.trim();
-    if (!name) return null;
-    const [nombres, ...rest] = name.split(/\s+/);
-    return { nombres, apellidos: rest.join(' ') };
+    const user = this._user();
+    if (!user) return null;
+    const name = user.displayName?.trim();
+    const avatar = user.provider === 'google' ? avatarUrl(user.photoUrl) : null;
+    if (!name && !avatar) return null;
+    const [nombres, ...rest] = name ? name.split(/\s+/) : [''];
+    return { nombres, apellidos: rest.join(' '), ...(avatar ? { avatar } : {}) };
   });
   readonly isAuthenticated = computed(() => this._status() === 'authenticated');
   readonly displayName = computed(() => {

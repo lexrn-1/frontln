@@ -14,6 +14,7 @@ import { AppError } from '../../../http/app-error';
 import { safeReturnUrl } from '../../../utils/safe-return-url';
 import { AVATAR_OPTIONS } from '../../models/auth.models';
 import { AuthStore } from '../../store/auth.store';
+import { avatarUrl } from '../../../../shared/utils/avatar-url';
 
 /**
  * US-02: primer acceso (Google o registro interrumpido). Obliga a elegir username.
@@ -40,7 +41,10 @@ export class CompleteProfilePageComponent {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly fb = inject(FormBuilder).nonNullable;
 
-  protected readonly avatarOptions = AVATAR_OPTIONS;
+  protected get avatarOptions(): readonly string[] {
+    const photo = avatarUrl(this.store.draft()?.avatar);
+    return photo ? [photo, ...AVATAR_OPTIONS] : AVATAR_OPTIONS;
+  }
   protected readonly submitted = signal(false);
   protected readonly pending = signal(false);
   protected readonly formError = signal<string | null>(null);

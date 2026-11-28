@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, forwardRef, input, signal } from '@
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { AvatarComponent } from '../../atoms/avatar/avatar.component';
+import { avatarUrl } from '../../../utils/avatar-url';
 
 const TONE_LABELS: Record<string, string> = {
   peach: 'Melocotón',
@@ -83,6 +84,6 @@ export class AvatarPickerComponent implements ControlValueAccessor {
   }
 
   protected toneLabel(tone: string): string {
-    return `Avatar ${TONE_LABELS[tone] ?? tone}`;
+    return avatarUrl(tone) ? 'Foto de perfil' : `Avatar ${TONE_LABELS[tone] ?? tone}`;
   }
 }

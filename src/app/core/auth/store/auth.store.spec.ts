@@ -33,6 +33,25 @@ describe('Session lifecycle with real backend states',()=>{
     api.getSession.and.returnValue(of({uid:'uid',email:user.email,displayName:null,photoUrl:null,provider:'google.com',status:'COMPLETE',profileComplete:true,nextAction:'ENTER'}));
     expect(await store.loginWithGoogle()).toBe('authenticated');expect(store.profile()?.nombres).toBe('Ana');
   });
+  it('prefills a new Google profile with photoURL without replacing an existing profile avatar', async () => {
+    const photo = 'https://lh3.googleusercontent.com/a/photo';
+    identity.signInWithGoogle.and.returnValue(of({...user,provider:'google' as const,photoUrl:photo}));
+    expect(await store.loginWithGoogle()).toBe('incomplete');
+    expect(store.draft()?.avatar).toBe(photo);
+    await store.completeProfile({ nombres:'Ana',apellidos:'Pérez',username:'ana',avatar:photo });
+    expect(api.createProfile).toHaveBeenCalledWith(jasmine.objectContaining({avatar:photo}));
+    expect(store.profile()?.avatar).toBe('mint'); // the saved server profile remains authoritative
+  });
+  it('keeps the Google photo without displayName and falls back for missing or unsafe URLs', async () => {
+    identity.signInWithGoogle.and.returnValue(of({...user,displayName:null,provider:'google' as const,photoUrl:'https://lh3.googleusercontent.com/a/photo'}));
+    await store.loginWithGoogle();
+    expect(store.draft()?.avatar).toContain('https://');
+    for (const photoUrl of [null,'http://example.test/photo','javascript:alert(1)']) {
+      identity.signInWithGoogle.and.returnValue(of({...user,provider:'google' as const,photoUrl}));
+      await store.loginWithGoogle();
+      expect(store.draft()?.avatar).toBeUndefined();
+    }
+  });
   it('unblocks guards and offers retry when session restoration fails',async()=>{
     api.getSession.and.returnValue(throwError(()=>new AppError('dependency-unavailable','Reintentar',503)));
     store.init();expect(await store.whenReady()).toBe('unavailable');expect(store.sessionError()).toBe('Reintentar');

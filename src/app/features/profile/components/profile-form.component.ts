@@ -10,6 +10,7 @@ import { FormFieldComponent } from '../../../shared/ui/molecules/form-field/form
 import { controlError, focusFirstInvalid } from '../../../shared/utils/form-errors';
 import { notBlankValidator, usernameValidator } from '../../../shared/validators/auth.validators';
 import { AcademicInfo, UpdateProfileRequest } from '../models/profile.models';
+import { avatarUrl } from '../../../shared/utils/avatar-url';
 
 /**
  * Formulario de edición de perfil (US-04). Valida en cliente (mismas reglas que "Completar perfil"),
@@ -72,7 +73,10 @@ export class ProfileFormComponent implements OnInit {
   readonly save = output<UpdateProfileRequest>();
   readonly cancelled = output<void>();
 
-  protected readonly avatarOptions = AVATAR_OPTIONS;
+  protected get avatarOptions(): readonly string[] {
+    const photo = avatarUrl(this.profile().avatar);
+    return photo ? [photo, ...AVATAR_OPTIONS] : AVATAR_OPTIONS;
+  }
   protected readonly submitted = signal(false);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly fb = inject(FormBuilder).nonNullable;

@@ -109,7 +109,7 @@ function toUser(user: User): IdentityUser {
     uid: user.uid,
     email: (user.email ?? '').toLowerCase(),
     displayName: user.displayName,
-    photoUrl: user.photoURL,
+    photoUrl: user.photoURL ?? user.providerData.find((p) => p.providerId === GoogleAuthProvider.PROVIDER_ID)?.photoURL ?? null,
     provider: google ? 'google' : 'password',
   };
 }

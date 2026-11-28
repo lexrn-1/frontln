@@ -44,6 +44,14 @@ describe('Published HTTP identity contract', () => {
     expect(req.request.method).toBe('POST'); expect(req.request.context.get(SKIP_AUTH_RECOVERY)).toBeTrue();
     req.flush(null,{status:204,statusText:'No Content'});
   });
+  it('preserves a Google photo URL in the completion request and returned profile', () => {
+    const photo = 'https://lh3.googleusercontent.com/a/photo';
+    service.createProfile({nombres:'Ana',apellidos:'Pérez',username:'ana_01',avatar:photo})
+      .subscribe(p => expect(p.avatar).toBe(photo));
+    const req = http.expectOne(`${runtimeConfig.apiUrl}/me/complete`);
+    expect(req.request.body.avatar).toBe(photo);
+    req.flush({...profile,avatar:photo});
+  });
   it('bounds an unresponsive session request so initialization can recover', fakeAsync(() => {
     let failed=false;
     service.getSession().subscribe({error:()=>{failed=true;}});
