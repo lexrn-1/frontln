@@ -1,4 +1,9 @@
 <div class="mx-auto max-w-3xl space-y-5">
+  @if (store.loadError()) {
+    <p role="alert">No pudimos actualizar tus datos. {{ store.loadError() }}
+      <button type="button" class="btn-ghost" (click)="store.load()">Reintentar</button>
+    </p>
+  }
   @if (store.isDemo) {
     <p class="rounded-xl bg-warning-soft px-4 py-2 text-xs font-medium text-warning" role="note">
       Perfil de demostración: los cambios solo duran mientras no recargues la página.
@@ -48,6 +53,7 @@
       @if (store.editing()) {
         <app-profile-form
           [profile]="profile"
+          [showAcademic]="store.isDemo"
           [academic]="store.academic()"
           [saving]="store.saving()"
           [saveError]="store.saveError()"
@@ -65,6 +71,7 @@
             <dt class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">Correo</dt>
             <dd class="neu-well flex items-center gap-2.5 px-3.5 py-3 text-[13px] text-ink"><app-icon name="menu_book" [size]="17" class="text-muted" /> <span class="truncate">{{ profile.email }}</span></dd>
           </div>
+          @if (store.isDemo) {
           <div>
             <dt class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">Carrera</dt>
             <dd class="neu-well flex items-center gap-2.5 px-3.5 py-3 text-[13px]" [class]="store.academic().career ? 'text-ink' : 'text-muted'">
@@ -79,6 +86,7 @@
               {{ store.academic().university ?? (store.academicAvailable() ? 'Sin completar' : 'Pendiente de backend') }}
             </dd>
           </div>
+          }
           <div>
             <dt class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">Nombre de usuario</dt>
             <dd class="neu-well flex items-center gap-2.5 px-3.5 py-3 text-[13px] text-ink"><app-icon name="alternate_email" [size]="17" class="text-muted" /> {{ profile.username }}</dd>
@@ -87,11 +95,12 @@
       }
     </section>
 
+    <app-profile-email />
     <!-- Eliminar cuenta -->
     <section class="flex flex-col gap-4 rounded-3xl bg-danger-soft p-6 shadow-soft sm:flex-row sm:items-center sm:justify-between" aria-labelledby="delete-title">
       <div>
         <h2 id="delete-title" class="text-[15px] font-semibold text-ink">Eliminar cuenta</h2>
-        <p class="mt-1 text-xs text-muted">Se borrarán tu perfil y tus datos. Esta acción no se puede deshacer.</p>
+        <p class="mt-1 text-xs text-muted">Se borrarán tu perfil, tus salas con su historial y tus mensajes en otras salas. Esta acción no se puede deshacer.</p>
       </div>
       <button type="button" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-danger px-4 text-[13px] font-semibold text-white shadow-soft transition active:shadow-pressed" (click)="store.deleteOpen.set(true)">
         <app-icon name="delete" [size]="16" /> Eliminar cuenta
@@ -101,7 +110,7 @@
     <app-confirm-dialog
       [open]="store.deleteOpen()"
       heading="¿Eliminar tu cuenta?"
-      message="Perderás el acceso a tus salas y tu perfil se eliminará de forma permanente. Después se cerrará tu sesión."
+      message="Esta acción es irreversible. Se bloqueará tu cuenta y se cerrará la sesión. Eliminaremos tu perfil, tus salas con todo su historial, tus membresías y tus mensajes de otras salas. La limpieza continuará en segundo plano hasta completarse; después se eliminará tu acceso y se liberará el username."
       confirmLabel="Sí, eliminar mi cuenta"
       [pending]="store.deleting()"
       [error]="store.deleteError()"

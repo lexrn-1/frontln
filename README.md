@@ -24,13 +24,13 @@ La configuración pública vive en `src/app/core/config/runtime-config.ts`. No c
 ## Flujos conectados
 
 - Firebase SDK registra/inicia sesión por correo o Google; Quarkus valida su ID token.
-- `GET /session` determina si corresponde completar perfil o entrar; solo un perfil completo consulta `GET /me`.
+- `GET /session` determina si corresponde completar perfil o entrar; un perfil completo sincroniza el correo canónico con `POST /me/email/sync` y recibe sus datos. `GET /me` permanece disponible como lectura.
 - `POST /me/complete` recibe firstName/lastName/username/avatar. El adaptador conserva nombres españoles y tonos visuales en el formulario y los traduce al contrato wire.
 - El username se confirma al guardar. Un 409 USERNAME_TAKEN conserva formulario/cuenta para reintento; no existe un endpoint previo de disponibilidad.
 - `POST /session/logout` invalida el token actual y luego Firebase signOut limpia la sesión local, también si falla la petición remota.
 - El indicador público lee readiness y el mensaje demo por separado. Un demo ausente no inventa métricas ni convierte readiness UP en caída.
 
-Rutas UI: `/`, `/registro`, `/login`, `/completar-perfil`, `/dashboard`. El dashboard completo corresponde a Sprint 2. Un fallo temporal de API durante la restauración permite reintentar desde login; los guards no quedan esperando indefinidamente.
+Rutas UI: `/`, `/registro`, `/login`, `/completar-perfil`, `/dashboard`, `/perfil` y `/configuracion`, además de salas/chats. [US-04/05](docs/PROFILE.md) conecta edición, correo verificado y eliminación recuperable de cuenta. Un fallo temporal de API durante la restauración permite reintentar desde login; los guards no quedan esperando indefinidamente.
 
 Los dominios institucionales siguen pendientes: una lista vacía permite cualquier correo válido, igual que backend. Los proveedores y dominios autorizados de Firebase deben estar configurados para la aplicación real.
 

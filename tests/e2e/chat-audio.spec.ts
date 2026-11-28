@@ -37,7 +37,7 @@ async function audioPackets(page: Page): Promise<number> {
   });
 }
 
-test('historial por Socket.IO con REST 404 y audio activado después de entrar/reconectar', async () => {
+test('historial por Socket.IO sin depender del router REST y audio activado después de entrar/reconectar', async () => {
   // Do not bypass autoplay policy: playback must work after a real page gesture or expose its button.
   const browser = await chromium.launch({
     executablePath: process.env['E2E_CHROMIUM'],
@@ -61,7 +61,6 @@ test('historial por Socket.IO con REST 404 y audio activado después de entrar/r
     });
     expect(created.status).toBe(201);
     roomId = (await created.json()).id;
-    let history404 = 0;
     for (let i = 0; i < 2; i++) {
       const context = await browser.newContext({
         viewport: { width: 1440, height: 1000 },
@@ -98,7 +97,6 @@ test('historial por Socket.IO con REST 404 y audio activado después de entrar/r
           url: route.request().url().replace('http://localhost:4200', 'http://localhost:20880'),
         });
         expect(response.status()).toBe(404);
-        history404++;
         await route.fulfill({ response });
       });
       await login(page, users[i].email);
@@ -153,10 +151,11 @@ test('historial por Socket.IO con REST 404 y audio activado después de entrar/r
     await sender.getByLabel('Escribe un mensaje').fill('Después de reconectar');
     await sender.getByLabel('Escribe un mensaje').press('Enter');
     await expect(receiver.getByText('Después de reconectar', { exact: true })).toBeVisible();
-    expect(history404).toBeGreaterThanOrEqual(3);
+    for (const page of pages)
+      await expect(page.getByText('No pudimos recuperar el historial.', { exact: false })).toHaveCount(0);
     expect(errors).toEqual([]);
     console.log(
-      'PASS regresión: REST 404 conserva chat/historial; audio tardío recibido por RTP, icono remoto, mute/unmute y reconexión real de Engine.IO.'
+      'PASS regresión: historial por socket sin depender del router REST; audio tardío recibido por RTP, icono remoto, mute/unmute y reconexión real de Engine.IO.'
     );
   } catch (error) {
     console.error('REGRESION', String(error));

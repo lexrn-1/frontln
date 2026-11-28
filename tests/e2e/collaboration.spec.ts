@@ -221,7 +221,7 @@ test('salas, chat persistente, seis conexiones WebRTC, pantalla, reconexión y s
       })
       .first()
       .click();
-    await expect(pages[1].getByText(/Bloqueaste el acceso/)).toBeVisible();
+    await expect(pages[1].getByLabel('Cámara y micrófono', { exact: true }).getByText(/Bloqueaste el acceso/)).toBeVisible();
     await pages[1].getByLabel('Escribe un mensaje').fill('Chat sin permisos');
     await pages[1].getByRole('button', { name: 'Enviar mensaje', exact: true }).click();
     await expect(owner.getByText('Chat sin permisos', { exact: true })).toBeVisible();

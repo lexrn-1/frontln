@@ -27,7 +27,9 @@ describe('Published HTTP identity contract', () => {
   });
   it('maps profile fields and avatar on direct GET responses', () => {
     service.getMe().subscribe(p => {expect(p.nombres).toBe('Ana');expect(p.apellidos).toBe('Pérez');expect(p.avatar).toBe('mint');});
-    http.expectOne(`${runtimeConfig.apiUrl}/me`).flush(profile);
+    const req = http.expectOne(`${runtimeConfig.apiUrl}/me/email/sync`);
+    expect(req.request.method).toBe('POST');
+    req.flush(profile);
   });
   it('sends only the backend completion fields and maps the returned profile', () => {
     service.createProfile({nombres:' Ana ',apellidos:' Pérez ',username:' Ａｎａ_01 ',avatar:'mint'})

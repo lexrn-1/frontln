@@ -32,15 +32,17 @@ import { AcademicInfo, UpdateProfileRequest } from '../models/profile.models';
         <app-form-field label="Nombre de usuario" forId="pf-username" [error]="err('username')" hint="3–20 caracteres: letras, números o guion bajo.">
           <app-text-input inputId="pf-username" formControlName="username" icon="alternate_email" autocomplete="username" [maxlength]="20" [required]="true" [invalid]="!!err('username')" [describedBy]="err('username') ? 'pf-username-error' : 'pf-username-hint'" />
         </app-form-field>
-        <app-form-field label="Correo" forId="pf-email" hint="Para cambiar el correo ve a Configuración.">
+        <app-form-field label="Correo" forId="pf-email" hint="Puedes verificar un nuevo correo en la sección Cambiar correo.">
           <app-text-input inputId="pf-email" [formControl]="emailControl" icon="menu_book" describedBy="pf-email-hint" />
         </app-form-field>
+        @if (showAcademic()) {
         <app-form-field label="Carrera" forId="pf-career" [optional]="true" [error]="err('career')">
           <app-text-input inputId="pf-career" formControlName="career" icon="menu_book" [maxlength]="120" [invalid]="!!err('career')" [describedBy]="err('career') ? 'pf-career-error' : null" />
         </app-form-field>
         <app-form-field label="Universidad" forId="pf-university" [optional]="true" [error]="err('university')">
           <app-text-input inputId="pf-university" formControlName="university" icon="home" [maxlength]="120" [invalid]="!!err('university')" [describedBy]="err('university') ? 'pf-university-error' : null" />
         </app-form-field>
+        }
       </div>
 
       <app-avatar-picker formControlName="avatar" [options]="avatarOptions" [name]="form.controls.nombres.value" legend="Avatar" groupName="profile-avatar" />
@@ -64,6 +66,7 @@ export class ProfileFormComponent implements OnInit {
   readonly profile = input.required<UserProfile>();
   readonly academic = input<AcademicInfo>({ career: null, university: null });
   readonly saving = input(false);
+  readonly showAcademic = input(false);
   readonly saveError = input<string | null>(null);
   readonly fieldErrors = input<Record<string, string>>({});
   readonly save = output<UpdateProfileRequest>();

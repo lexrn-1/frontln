@@ -20,7 +20,7 @@ export class HttpAuthService extends AuthService {
     return this.http.get<SessionResponse>(`${this.base}/session`).pipe(timeout(15000));
   }
   getMe(): Observable<UserProfile> {
-    return this.http.get<ProfileResponse>(`${this.base}/me`).pipe(timeout(15000), map(fromProfileResponse));
+    return this.http.post<ProfileResponse>(`${this.base}/me/email/sync`, {}).pipe(timeout(15000), map(fromProfileResponse));
   }
   createProfile(body: CreateProfileRequest): Observable<UserProfile> {
     return this.http.post<ProfileResponse>(`${this.base}/me/complete`, toProfileRequest(body)).pipe(timeout(15000), map(fromProfileResponse));

@@ -1,6 +1,8 @@
-import { Observable } from 'rxjs';
-
-import { contractPending } from '../../../core/http/contract-pending';
+import { Observable, switchMap } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { IdentityProvider } from '../../../core/auth/services/identity-provider';
+import { runtimeConfig } from '../../../core/config/runtime-config';
 
 /** Cambio de correo (US-04): exige la contraseña actual para reautenticar. */
 export interface ChangeEmailRequest {
@@ -15,14 +17,15 @@ export abstract class SettingsService {
   abstract changeEmail(request: ChangeEmailRequest): Observable<void>;
 }
 
-/**
- * Adaptador real pendiente. El plan (US-04) pide reautenticación y verificación de Firebase "cuando
- * corresponda" y coherencia entre Auth y perfil, pero no define el flujo: falta decidir si el
- * cliente usa `verifyBeforeUpdateEmail` de Firebase y qué endpoint sincroniza el perfil.
- */
+/** Comprueba colisión en API; reautentica y verifica el nuevo correo mediante Firebase SDK. */
+@Injectable()
 export class HttpSettingsService extends SettingsService {
   readonly isDemo = false;
-  changeEmail(_request: ChangeEmailRequest): Observable<void> {
-    return contractPending('Cambio de correo con reautenticación (US-04, flujo Firebase + API no definido)');
+  private readonly http = inject(HttpClient);
+  private readonly identity = inject(IdentityProvider);
+  changeEmail(request: ChangeEmailRequest): Observable<void> {
+    return this.http.post<void>(`${runtimeConfig.apiUrl}/me/email/check`, { email: request.newEmail.trim().toLowerCase() }).pipe(
+      switchMap(() => this.identity.changeEmail(request.newEmail, request.currentPassword))
+    );
   }
 }

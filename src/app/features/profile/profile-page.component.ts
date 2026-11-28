@@ -4,6 +4,7 @@ import { AvatarComponent } from '../../shared/ui/atoms/avatar/avatar.component';
 import { IconComponent } from '../../shared/ui/atoms/icon/icon.component';
 import { ConfirmDialogComponent } from '../../shared/ui/molecules/confirm-dialog/confirm-dialog.component';
 import { ProfileFormComponent } from './components/profile-form.component';
+import { ProfileEmailComponent } from './components/profile-email.component';
 import { UpdateProfileRequest } from './models/profile.models';
 import { ProfileStore } from './store/profile.store';
 
@@ -11,7 +12,7 @@ import { ProfileStore } from './store/profile.store';
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [AvatarComponent, ConfirmDialogComponent, IconComponent, ProfileFormComponent],
+  imports: [AvatarComponent, ConfirmDialogComponent, IconComponent, ProfileFormComponent, ProfileEmailComponent],
   providers: [ProfileStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-page.component.html'

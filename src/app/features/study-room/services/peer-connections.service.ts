@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import Peer from 'simple-peer/simplepeer.min.js';
-import type { Instance, SignalData } from 'simple-peer';
+import type { Instance, SignalData, Options } from 'simple-peer';
 import {
   RealtimeService,
   LiveParticipant,
@@ -9,7 +9,11 @@ import {
   REALTIME_EVENTS,
 } from '../../../core/realtime/realtime.service';
 import { runtimeConfig } from '../../../core/config/runtime-config';
-import { Injectable, Signal, signal, inject, DestroyRef } from '@angular/core';
+import { Injectable, InjectionToken, Signal, signal, inject, DestroyRef } from '@angular/core';
+
+export const PEER_FACTORY = new InjectionToken<(options: Options) => Instance>('PEER_FACTORY', {
+  providedIn: 'root', factory: () => (options) => new Peer(options),
+});
 
 export type PeerStatus = 'unavailable' | 'idle' | 'connecting' | 'connected';
 
@@ -44,6 +48,8 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
   readonly remoteStreams = signal<ReadonlyMap<string, MediaStream>>(new Map());
   private readonly realtime = inject(RealtimeService);
   private readonly http = inject(HttpClient);
+  private readonly createPeer = inject(PEER_FACTORY);
+  private readonly retries = new Map<string, { attempts: number; timer?: ReturnType<typeof setTimeout> }>();
   private readonly links = new Map<string, Link>();
   private readonly waiting = new Map<string, SignalData[]>();
   private participants: LiveParticipant[] = [];
@@ -52,6 +58,7 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
   private local: MediaStream | null = null;
   private screen: MediaStream | null = null;
   private ice?: RTCIceServer[];
+  private iceLoading = false;
   private generation = 0;
   constructor() {
     super();
@@ -89,23 +96,28 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
   }
   join(roomId: string, local: MediaStream | null): void {
     this.local = local;
-    if (this.roomId === roomId) {
+    if (this.roomId === roomId && (this.ice || this.iceLoading)) {
       for (const link of this.links.values()) this.updateTracks(link);
       return;
     }
     this.clear();
     this.roomId = roomId;
     const generation = ++this.generation;
+    this.iceLoading = true;
     this.status.set('connecting');
     void firstValueFrom(this.http.get<{ iceServers: RTCIceServer[] }>(`${runtimeConfig.apiUrl}/rtc/config`))
       .then((config) => {
         if (generation !== this.generation) return;
+        this.iceLoading = false;
         this.ice = config.iceServers;
         const snapshot = this.realtime.snapshot();
         if (snapshot?.roomId === roomId) this.snapshot(snapshot);
       })
       .catch(() => {
-        if (generation === this.generation) this.status.set('unavailable');
+        if (generation === this.generation) {
+          this.iceLoading = false;
+          this.status.set('unavailable');
+        }
       });
   }
   private snapshot(snapshot: RoomSnapshot): void {
@@ -116,9 +128,9 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
     for (const participant of this.participants) this.add(participant.connectionId);
   }
   private add(id: string): void {
-    if (!this.ice || !this.self || id === this.self || this.links.has(id)) return;
+    if (!this.ice || !this.self || id === this.self || this.links.has(id) || this.retries.get(id)?.timer || (this.retries.get(id)?.attempts ?? 0) > 2) return;
     const output = new MediaStream();
-    const peer = new Peer({
+    const peer = this.createPeer({
       initiator: this.self.localeCompare(id) < 0,
       trickle: true,
       stream: output,
@@ -135,16 +147,34 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
     });
     peer.on('stream', (stream) => this.publishTracks(id, stream.getTracks()));
     peer.on('track', (track, stream) => this.publishTracks(id, [...stream.getTracks(), track]));
-    peer.on('connect', () => this.status.set('connected'));
+    peer.on('connect', () => {
+      if (this.links.get(id)?.peer === peer) this.status.set('connected');
+    });
     peer.on('error', () => {
-      this.remove(id);
-      this.status.set('unavailable');
+      if (this.links.get(id)?.peer === peer) this.retry(id);
     });
     peer.on('close', () => {
-      if (this.links.get(id)?.peer === peer) this.remove(id);
+      if (this.links.get(id)?.peer === peer) this.retry(id);
     });
     for (const signal of this.waiting.get(id) ?? []) peer.signal(signal);
     this.waiting.delete(id);
+  }
+  private retry(id: string): void {
+    const attempts = (this.retries.get(id)?.attempts ?? 0) + 1;
+    this.remove(id);
+    if (!this.participants.some((p) => p.connectionId === id) || !this.roomId) return;
+    this.retries.set(id, { attempts });
+    if (attempts > 2) {
+      this.status.set('unavailable');
+      return;
+    }
+    this.status.set('connecting');
+    const retry = { attempts, timer: undefined as ReturnType<typeof setTimeout> | undefined };
+    retry.timer = setTimeout(() => {
+      retry.timer = undefined;
+      this.add(id);
+    }, attempts * 1000);
+    this.retries.set(id, retry);
   }
   private publishTracks(id: string, tracks: MediaStreamTrack[]): void {
     if (!this.links.has(id)) return;
@@ -189,6 +219,8 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
     for (const link of this.links.values()) this.updateTracks(link);
   }
   private remove(id: string): void {
+    clearTimeout(this.retries.get(id)?.timer);
+    this.retries.delete(id);
     const link = this.links.get(id);
     this.links.delete(id);
     link?.peer.destroy();
@@ -200,7 +232,7 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
     });
   }
   private clear(): void {
-    for (const id of [...this.links.keys()]) this.remove(id);
+    for (const id of new Set([...this.links.keys(), ...this.retries.keys()])) this.remove(id);
     this.waiting.clear();
     this.remoteStreams.set(new Map());
     this.self = '';
@@ -212,6 +244,7 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
     this.local = null;
     this.screen = null;
     this.ice = undefined;
+    this.iceLoading = false;
     this.status.set('idle');
   }
 }

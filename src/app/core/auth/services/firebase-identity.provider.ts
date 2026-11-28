@@ -13,6 +13,10 @@ import {
   signInWithPopup,
   signOut,
   updateProfile,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  verifyBeforeUpdateEmail,
 } from 'firebase/auth';
 import { Observable, defer, from, map } from 'rxjs';
 
@@ -69,6 +73,16 @@ export class FirebaseIdentityProvider extends IdentityProvider {
 
   signOut(): Observable<void> {
     return run(() => signOut(this.auth));
+  }
+  override changeEmail(email: string, password: string): Observable<void> {
+    return run(async () => {
+      const user = this.auth.currentUser;
+      if (!user?.email) throw new AppError('unauthorized', 'Inicia sesión de nuevo.');
+      if (user.providerData.some((p) => p.providerId === 'google.com'))
+        await reauthenticateWithPopup(user, new GoogleAuthProvider());
+      else await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+      await verifyBeforeUpdateEmail(user, email.trim().toLowerCase());
+    });
   }
 
   getIdToken(forceRefresh = false): Observable<string | null> {

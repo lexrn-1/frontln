@@ -10,6 +10,9 @@ import { IdentityUser } from '../models/auth.models';
  * `email-already-in-use`, `invalid-credential`, `popup-closed`, `google-failed`, `network`.
  */
 export abstract class IdentityProvider {
+  changeEmail(_email: string, _password: string): Observable<void> {
+    throw new Error('Cambio de correo no disponible en este proveedor');
+  }
   /** Emite el usuario actual; la primera emisión marca la resolución inicial de la sesión. */
   abstract readonly user$: Observable<IdentityUser | null>;
 

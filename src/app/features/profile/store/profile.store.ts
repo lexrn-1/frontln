@@ -33,6 +33,7 @@ export class ProfileStore {
   readonly deleteOpen = signal(false);
   readonly deleting = signal(false);
   readonly deleteError = signal<string | null>(null);
+  readonly loadError = signal<string | null>(null);
 
   readonly subtitle = computed(() => {
     const { career, university } = this.academic();
@@ -40,11 +41,15 @@ export class ProfileStore {
   });
 
   async load(): Promise<void> {
+    this.loadError.set(null);
     void this.statsStore.load();
     try {
+      const profile = await firstValueFrom(this.api.getProfile());
+      if (profile) this.user.applyProfile(profile);
       this.academic.set(await firstValueFrom(this.api.getAcademicInfo()));
       this.academicAvailable.set(true);
-    } catch {
+    } catch (error) {
+      this.loadError.set(AppError.from(error).message);
       // Sin contrato o sin conexión: el perfil básico sigue visible y los datos académicos se marcan pendientes.
       this.academicAvailable.set(false);
     }
@@ -93,7 +98,8 @@ export class ProfileStore {
     try {
       await firstValueFrom(this.api.deleteAccount());
       this.deleteOpen.set(false);
-      await this.user.logout();
+      this.announcer.announce('Eliminación solicitada. Se ha bloqueado la cuenta; la limpieza continuará hasta completarse.');
+      await this.user.logout({ revokeRemote: false });
     } catch (error) {
       this.deleteError.set(AppError.from(error).message);
     } finally {

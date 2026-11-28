@@ -21,7 +21,7 @@ describe('History routing fallback', () => {
         provideHttpClientTesting(),
         { provide: CurrentUser, useValue: { profile: signal({ uid: 'u' }) } },
         { provide: RoomsService, useValue: {} },
-        { provide: RealtimeService, useValue: { request } },
+        { provide: RealtimeService, useValue: { request, status: signal('disconnected'), snapshot: signal(null) } },
         { provide: Announcer, useValue: { announce: () => undefined } },
       ],
     });
@@ -29,6 +29,14 @@ describe('History routing fallback', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+  it('loads history on the existing room connection without waiting for a REST routing failure', async () => {
+    const realtime = TestBed.inject(RealtimeService);
+    (realtime.status as any).set('connected');
+    realtime.snapshot.set({ roomId: 'room' } as any);
+    expect((await firstValueFrom(api.listMessages('room', { limit: 30 }))).messages).toEqual([]);
+    expect(request).toHaveBeenCalledOnceWith('chat:history', 'room', { limit: 30 });
+    http.expectNone((r) => r.url.endsWith('/messages'));
+  });
   it('uses authenticated socket history when the gateway returns 404, including normalized interceptor errors', async () => {
     const page = firstValueFrom(api.listMessages('room', { limit: 30, before: 'opaque' }));
     http

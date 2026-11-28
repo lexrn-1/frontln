@@ -30,11 +30,11 @@ export class CurrentUser {
     else this.auth.applyProfile(profile);
   }
 
-  async logout(): Promise<void> {
+  async logout(options?: { revokeRemote?: boolean }): Promise<void> {
     if (this.dev.active()) {
       this.dev.exit();
       return;
     }
-    await this.auth.logout();
+    await this.auth.logout(options);
   }
 }

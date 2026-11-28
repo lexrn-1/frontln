@@ -62,6 +62,17 @@ export class HttpChatService extends ChatService {
     let params = new HttpParams().set('limit', query.limit);
     if (query.before) params = params.set('before', query.before);
     if (query.after) params = params.set('after', query.after);
+    const payload = {
+      limit: query.limit,
+      ...(query.before ? { before: query.before } : {}),
+      ...(query.after ? { after: query.after } : {}),
+    };
+    // Inside the live room reuse the authenticated connection, avoiding a second
+    // gateway/authentication round trip. Other screens retain the REST contract.
+    if (this.realtime.status() === 'connected' && this.realtime.snapshot()?.roomId === roomId)
+      return from(this.realtime.request<MessagePageDto>('chat:history', roomId, payload)).pipe(
+        map((page) => toMessagePage(page, this.uid))
+      );
     return this.http
       .get<MessagePageDto>(`${this.base}${apiRoutes.roomMessages(roomId)}`, {
         params,
@@ -72,11 +83,6 @@ export class HttpChatService extends ChatService {
         catchError((error: unknown) => {
           if (!(error instanceof HttpErrorResponse || error instanceof AppError) || ![404, 405].includes(error.status))
             return throwError(() => error);
-          const payload = {
-            limit: query.limit,
-            ...(query.before ? { before: query.before } : {}),
-            ...(query.after ? { after: query.after } : {}),
-          };
           return from(this.realtime.request<MessagePageDto>('chat:history', roomId, payload));
         }),
         map((page) => toMessagePage(page, this.uid))
