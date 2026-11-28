@@ -53,6 +53,7 @@
       @if (store.editing()) {
         <app-profile-form
           [profile]="profile"
+          [googlePhotoUrl]="store.user.googlePhotoUrl()"
           [showAcademic]="store.isDemo"
           [academic]="store.academic()"
           [saving]="store.saving()"

@@ -46,7 +46,7 @@ import { avatarUrl } from '../../../shared/utils/avatar-url';
         }
       </div>
 
-      <app-avatar-picker formControlName="avatar" [options]="avatarOptions" [name]="form.controls.nombres.value" legend="Avatar" groupName="profile-avatar" />
+      <app-avatar-picker formControlName="avatar" [options]="avatarOptions" [labels]="avatarLabels" [name]="form.controls.nombres.value" legend="Avatar" groupName="profile-avatar" />
 
       @if (saveError()) {
         <p class="flex items-start gap-2 rounded-xl bg-danger-soft px-3.5 py-3 text-sm text-danger" role="alert">
@@ -65,6 +65,7 @@ import { avatarUrl } from '../../../shared/utils/avatar-url';
 })
 export class ProfileFormComponent implements OnInit {
   readonly profile = input.required<UserProfile>();
+  readonly googlePhotoUrl = input<string | null>(null);
   readonly academic = input<AcademicInfo>({ career: null, university: null });
   readonly saving = input(false);
   readonly showAcademic = input(false);
@@ -74,8 +75,17 @@ export class ProfileFormComponent implements OnInit {
   readonly cancelled = output<void>();
 
   protected get avatarOptions(): readonly string[] {
-    const photo = avatarUrl(this.profile().avatar);
-    return photo ? [photo, ...AVATAR_OPTIONS] : AVATAR_OPTIONS;
+    const photos = [avatarUrl(this.googlePhotoUrl()), avatarUrl(this.profile().avatar)]
+      .filter((photo): photo is string => !!photo);
+    return [...new Set([...photos, ...AVATAR_OPTIONS])];
+  }
+  protected get avatarLabels(): Readonly<Record<string, string>> {
+    const labels: Record<string, string> = {};
+    const current = avatarUrl(this.profile().avatar);
+    const google = avatarUrl(this.googlePhotoUrl());
+    if (current) labels[current] = 'Foto guardada';
+    if (google) labels[google] = 'Foto de Google';
+    return labels;
   }
   protected readonly submitted = signal(false);
   private readonly host = inject(ElementRef<HTMLElement>);

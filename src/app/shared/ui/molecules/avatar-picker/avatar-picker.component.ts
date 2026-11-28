@@ -52,6 +52,7 @@ const TONE_LABELS: Record<string, string> = {
 })
 export class AvatarPickerComponent implements ControlValueAccessor {
   readonly options = input.required<readonly string[]>();
+  readonly labels = input<Readonly<Record<string, string>>>({});
   readonly name = input('');
   readonly legend = input('Avatar');
   readonly groupName = input('avatar');
@@ -84,6 +85,6 @@ export class AvatarPickerComponent implements ControlValueAccessor {
   }
 
   protected toneLabel(tone: string): string {
-    return avatarUrl(tone) ? 'Foto de perfil' : `Avatar ${TONE_LABELS[tone] ?? tone}`;
+    return this.labels()[tone] ?? (avatarUrl(tone) ? 'Foto de perfil' : `Avatar ${TONE_LABELS[tone] ?? tone}`);
   }
 }

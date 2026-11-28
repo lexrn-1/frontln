@@ -3,6 +3,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { DevAccess } from '../../dev/dev-access';
 import { UserProfile } from '../models/auth.models';
 import { AuthStore } from './auth.store';
+import { avatarUrl } from '../../../shared/utils/avatar-url';
 
 /**
  * Usuario visible para las pantallas privadas (shell, panel, perfil). Presenta un único origen
@@ -23,6 +24,12 @@ export class CurrentUser {
   readonly firstName = computed(() => this.profile()?.nombres ?? '');
   /** Proveedor de identidad (determina si el correo se cambia aquí o en Google). */
   readonly provider = computed(() => this.auth.user()?.provider ?? 'password');
+  /** Original Google photo remains available when the saved avatar is a preset. */
+  readonly googlePhotoUrl = computed(() => {
+    if (this.dev.active()) return null;
+    const user = this.auth.user();
+    return user?.provider === 'google' ? avatarUrl(user.photoUrl) : null;
+  });
 
   /** Aplica un perfil ya confirmado por la capa de datos. */
   applyProfile(profile: UserProfile): void {
