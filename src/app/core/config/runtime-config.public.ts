@@ -63,7 +63,7 @@ export const runtimeConfig = {
     messagingSenderId: '594558549571',
     appId: '1:594558549571:web:dbd6d821acb7ce5a435ef6',
     measurementId: 'G-YRBCV8EWY3',
-  },khk
+  },
 };
 
 
