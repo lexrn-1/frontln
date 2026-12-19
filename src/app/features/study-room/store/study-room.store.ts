@@ -70,6 +70,7 @@ export class StudyRoomStore {
       return {
         ...base,
         fullName: this.user.fullName(),
+        avatar: profile.avatar,
         label: 'Tú',
         initials: `${profile.nombres.charAt(0)}${lastInitial}`.toUpperCase(),
       };

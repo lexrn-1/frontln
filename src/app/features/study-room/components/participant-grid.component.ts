@@ -2,6 +2,7 @@ import { MediaStreamComponent } from '../../../shared/ui/molecules/media-stream/
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, input, viewChild } from '@angular/core';
 
 import { IconComponent } from '../../../shared/ui/atoms/icon/icon.component';
+import { AvatarComponent } from '../../../shared/ui/atoms/avatar/avatar.component';
 import { Participant, ParticipantTone, RoomLayout } from '../models/study-room.models';
 
 const TILE_TONES: Record<ParticipantTone, string> = {
@@ -15,7 +16,7 @@ const TILE_TONES: Record<ParticipantTone, string> = {
 @Component({
   selector: 'app-participant-grid',
   standalone: true,
-  imports: [IconComponent, MediaStreamComponent],
+  imports: [IconComponent, MediaStreamComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul
@@ -54,8 +55,11 @@ const TILE_TONES: Record<ParticipantTone, string> = {
             />
           }
           @if ((!p.camOn && !p.screenSharing) || !(p.isSelf ? localStream() : remoteStreams().get(p.id))) {
-            <span
-              class="grid place-items-center rounded-full bg-surface-raised font-medium text-muted shadow-raised"
+            <app-avatar
+              [name]="p.fullName"
+              [tone]="p.avatar ?? p.tone"
+              [fill]="true"
+              [size]="96"
               [class]="
                 compact()
                   ? 'h-9 w-9 text-xs max-lg:-mt-4 lg:h-11 lg:w-11 lg:text-sm'
@@ -63,9 +67,7 @@ const TILE_TONES: Record<ParticipantTone, string> = {
                     ? 'h-14 w-14 text-base'
                     : 'h-14 w-14 text-lg sm:h-24 sm:w-24 sm:text-2xl'
               "
-              aria-hidden="true"
-              >{{ p.initials }}</span
-            >
+            />
           }
           <span
             class="absolute rounded-lg bg-surface-raised font-semibold text-ink shadow-soft"

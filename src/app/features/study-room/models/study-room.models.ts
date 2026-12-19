@@ -1,11 +1,12 @@
 /**
- * Modelos visuales de la sala de estudio. Backend aún no publica el contrato de sesión de estudio,
- * participantes ni mensajes (docs/BACKEND-PENDING.md); estos tipos son el modelo de la interfaz y
- * los DTO "wire" se añadirán con su mapper cuando existan.
+ * Modelos visuales de la sala de estudio. StudyRoomService adapta los participantes
+ * recibidos en snapshots/eventos Socket.IO; el chat conserva sus propios modelos.
  */
 export type ParticipantTone = 'peach' | 'mint' | 'sky' | 'rose' | 'lavender';
 
 export interface Participant {
+  /** Persisted profile avatar (HTTPS photo or preset); optional for demo data. */
+  avatar?: string;
   uid?: string;
   screenSharing?: boolean;
   id: string;
@@ -15,9 +16,9 @@ export interface Participant {
   initials: string;
   tone: ParticipantTone;
   isSelf: boolean;
-  /** Estado de micrófono informado por el participante (sincronización pendiente de realtime). */
+  /** Estado de micrófono sincronizado por realtime. */
   micOn: boolean;
-  /** Estado de cámara informado por el participante (sincronización pendiente de realtime). */
+  /** Estado de cámara sincronizado por realtime. */
   camOn: boolean;
 }
 

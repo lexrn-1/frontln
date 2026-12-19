@@ -19,9 +19,11 @@ const TONES: Record<AvatarTone, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span
     [class]="toneClass()"
-    [style.width.px]="size()"
-    [style.height.px]="size()"
-    [style.font-size.px]="size() * 0.36"
+    [class.h-full]="fill()"
+    [class.w-full]="fill()"
+    [style.width.px]="fill() ? null : size()"
+    [style.height.px]="fill() ? null : size()"
+    [style.font-size.px]="fill() ? null : size() * 0.36"
     aria-hidden="true"
     >@if (photo(); as source) {
       <img [src]="source" alt="" [width]="size()" [height]="size()" class="h-full w-full rounded-full object-cover"
@@ -34,6 +36,8 @@ export class AvatarComponent {
   readonly name = input('');
   readonly tone = input<AvatarTone | string>('peach');
   readonly size = input(36);
+  /** Take dimensions and font size from a responsive host (for room tiles). */
+  readonly fill = input(false);
   protected readonly failedUrl = signal<string | null>(null);
   protected readonly photo = computed(() => {
     const source = avatarUrl(this.tone());

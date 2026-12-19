@@ -13,6 +13,10 @@ export function fromProfileResponse(profile: ProfileResponse): UserProfile {
   return {
     uid: profile.uid, email: profile.email, nombres: profile.firstName, apellidos: profile.lastName,
     username: profile.username, createdAt: profile.createdAt,
-    avatar: Object.keys(avatars).find((key) => avatars[key] === profile.avatar) ?? profile.avatar
+    avatar: fromAvatarResponse(profile.avatar)
   };
+}
+/** Shared presentation mapping for profile responses and realtime participants. */
+export function fromAvatarResponse(avatar: string): string {
+  return Object.keys(avatars).find((key) => avatars[key] === avatar) ?? avatar;
 }

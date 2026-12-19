@@ -4,6 +4,7 @@ import { RealtimeService, LiveParticipant } from '../../../core/realtime/realtim
 import { Observable } from 'rxjs';
 
 import { Participant, StudySession } from '../models/study-room.models';
+import { fromAvatarResponse } from '../../../core/auth/services/profile.mapper';
 
 /**
  * Datos de la sala de estudio (sin estado): sesión/objetivo (REST) y participantes (realtime
@@ -36,6 +37,7 @@ export function participantView(p: LiveParticipant, self: string): Participant {
   return {
     id: p.connectionId,
     uid: p.uid,
+    avatar: fromAvatarResponse(p.avatar),
     label: p.connectionId === self ? 'Tú' : p.displayName,
     fullName: p.displayName,
     initials: p.displayName
