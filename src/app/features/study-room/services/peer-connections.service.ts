@@ -121,7 +121,11 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
       });
   }
   private snapshot(snapshot: RoomSnapshot): void {
-    if (snapshot.connectionId !== this.self) this.clear();
+    // Solo una conexión propia ya conocida y distinta invalida los enlaces. En la primera
+    // instantánea (self vacío) aún no hay enlaces, pero sí pueden estar en espera la oferta/ICE
+    // de quien permaneció en la sala, enviados mientras se cargaba la configuración ICE:
+    // descartarlos dejaba el par sin negociar y sin audio tras reingresar.
+    if (this.self && snapshot.connectionId !== this.self) this.clear();
     this.self = snapshot.connectionId;
     this.participants = snapshot.participants;
     for (const id of this.links.keys()) if (!this.participants.some((p) => p.connectionId === id)) this.remove(id);
@@ -129,7 +133,10 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
   }
   private add(id: string): void {
     if (!this.ice || !this.self || id === this.self || this.links.has(id) || this.retries.get(id)?.timer || (this.retries.get(id)?.attempts ?? 0) > 2) return;
-    const output = new MediaStream();
+    // A participant who stays must attach the existing microphone to each new peer
+    // before its initial negotiation (including when the rejoining peer initiates).
+    const initialTracks = this.desiredTracks();
+    const output = new MediaStream(initialTracks);
     const peer = this.createPeer({
       initiator: this.self.localeCompare(id) < 0,
       trickle: true,
@@ -137,16 +144,16 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
       config: { iceServers: this.ice },
       offerOptions: { offerToReceiveAudio: true, offerToReceiveVideo: true },
     });
-    const link: Link = { peer, output, tracks: new Map() };
+    const link: Link = { peer, output, tracks: new Map(initialTracks.map((track) => [track.kind, track])) };
     this.links.set(id, link);
-    this.updateTracks(link);
     peer.on('signal', (signal) => {
+      if (this.links.get(id) !== link) return;
       void this.realtime.request('rtc:signal', this.roomId, { toConnectionId: id, signal }).catch(() => {
-        this.status.set('connecting');
+        if (this.links.get(id) === link) this.status.set('connecting');
       });
     });
-    peer.on('stream', (stream) => this.publishTracks(id, stream.getTracks()));
-    peer.on('track', (track, stream) => this.publishTracks(id, [...stream.getTracks(), track]));
+    peer.on('stream', (stream) => this.publishTracks(id, link, stream.getTracks()));
+    peer.on('track', (track, stream) => this.publishTracks(id, link, [...stream.getTracks(), track]));
     peer.on('connect', () => {
       if (this.links.get(id)?.peer === peer) this.status.set('connected');
     });
@@ -156,6 +163,7 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
     peer.on('close', () => {
       if (this.links.get(id)?.peer === peer) this.retry(id);
     });
+    this.updateTracks(link);
     for (const signal of this.waiting.get(id) ?? []) peer.signal(signal);
     this.waiting.delete(id);
   }
@@ -176,21 +184,30 @@ export class WebRtcPeerConnectionsService extends PeerConnectionsService {
     }, attempts * 1000);
     this.retries.set(id, retry);
   }
-  private publishTracks(id: string, tracks: MediaStreamTrack[]): void {
-    if (!this.links.has(id)) return;
+  private publishTracks(id: string, link: Link, tracks: MediaStreamTrack[]): void {
+    // The remote connection id can remain the same while our own connection is
+    // replaced. Events from a destroyed peer must never repopulate its new link.
+    if (this.links.get(id) !== link) return;
     const previous = this.remoteStreams().get(id)?.getTracks() ?? [];
     const merged = new Map(
-      [...previous, ...tracks].filter((track) => track.readyState === 'live').map((track) => [track.id, track])
+      [...previous, ...tracks].filter((track) => track.readyState === 'live').map((track) => [track.kind, track])
     );
-    const stream = new MediaStream([...merged.values()]);
+    const next = [...merged.values()];
+    // simple-peer emits both track and stream for the same media. Replacing an
+    // unchanged srcObject interrupts playback and can lose audio after rejoining.
+    if (next.length === previous.length && next.every((track, index) => track === previous[index])) return;
+    const stream = new MediaStream(next);
     this.remoteStreams.update((map) => new Map(map).set(id, stream));
   }
-  private updateTracks(link: Link): void {
-    if (link.peer.destroyed) return;
-    const desired = [
+  private desiredTracks(): MediaStreamTrack[] {
+    return [
       this.local?.getAudioTracks()[0],
       this.screen?.getVideoTracks()[0] ?? this.local?.getVideoTracks()[0],
     ].filter((track): track is MediaStreamTrack => !!track && track.readyState === 'live');
+  }
+  private updateTracks(link: Link): void {
+    if (link.peer.destroyed) return;
+    const desired = this.desiredTracks();
     for (const kind of ['audio', 'video']) {
       const old = link.tracks.get(kind);
       const next = desired.find((t) => t.kind === kind);

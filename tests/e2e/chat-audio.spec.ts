@@ -132,6 +132,34 @@ test('historial por Socket.IO sin depender del router REST y audio activado desp
     await expect(tile()).toHaveAttribute('aria-label', /micrófono apagado/);
     await sender.getByRole('button', { name: 'Activar micrófono', exact: true }).click();
     await expect(tile()).toHaveAttribute('aria-label', /micrófono activado/);
+    await receiver.getByRole('button', { name: 'Activar micrófono', exact: true }).click();
+    await expect(sender.getByRole('list', { name: 'Participantes de la sala' }).locator('li[aria-label^="Audio Dos,"]'))
+      .toHaveAttribute('aria-label', /micrófono activado/);
+    // Leave through the UI and re-enter using SPA history, retaining route-scoped services.
+    // The participant who stays must keep sending the already captured microphone track.
+    const pageOrigin = await receiver.evaluate(() => performance.timeOrigin);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await receiver.locator('header').getByRole('button', { name: 'Salir de la sala', exact: true }).click();
+      await expect(receiver).toHaveURL(/dashboard/);
+      await expect(sender.getByRole('list', { name: 'Participantes de la sala' }).locator('li')).toHaveCount(1);
+      await receiver.goBack();
+      await expect(receiver).toHaveURL(new RegExp(`/salas/${roomId}`));
+      expect(await receiver.evaluate(() => performance.timeOrigin)).toBe(pageOrigin);
+      for (const page of pages)
+        await expect(page.getByRole('list', { name: 'Participantes de la sala' }).locator('li')).toHaveCount(2);
+      await expect(tile()).toHaveAttribute('aria-label', /micrófono activado/);
+      const before = await audioPackets(receiver);
+      await expect.poll(() => audioPackets(receiver), { timeout: 30000 }).toBeGreaterThan(before);
+      const audioButton = receiver.getByRole('button', { name: 'Activar audio', exact: true });
+      if (await audioButton.count()) await audioButton.first().click();
+      await expect.poll(() => tile().locator('video').evaluate((video: HTMLVideoElement) =>
+        !video.paused && !video.muted && !!(video.srcObject as MediaStream)?.getAudioTracks().length))
+        .toBe(true);
+      await receiver.getByRole('button', { name: 'Activar micrófono', exact: true }).click();
+      const back = await audioPackets(sender);
+      await expect.poll(() => audioPackets(sender), { timeout: 30000 }).toBeGreaterThan(back);
+      console.log('PASS audio bidireccional tras salida/reingreso SPA', attempt + 1);
+    }
     const oldConnection = await tile().getAttribute('data-connection-id');
     await expect
       .poll(() =>
