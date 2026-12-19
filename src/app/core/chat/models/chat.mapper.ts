@@ -1,9 +1,10 @@
+import { fromAvatarResponse } from '../../auth/services/profile.mapper';
 import { AttachmentDto, ConversationDto, MessageDto, MessagePageDto } from './chat.dto';
 import { AvatarTone, ChatMessage, Conversation, FileAttachment, MessagePage } from './chat.models';
 
 const TONES: AvatarTone[] = ['peach', 'mint', 'sky', 'rose', 'lavender'];
 
-/** Tono estable a partir del uid (el backend aún no define avatar para mensajes). */
+/** Tono estable a partir del uid: respaldo cuando el mensaje no trae avatar de perfil. */
 export function toneFor(key: string): AvatarTone {
   let hash = 0;
   for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
@@ -21,6 +22,8 @@ export function toAttachment(dto: AttachmentDto): FileAttachment {
 
 export function toMessage(dto: MessageDto, selfUid: string | null): ChatMessage {
   const name = dto.sender.displayName || 'Participante';
+  // El backend guarda el avatar del perfil como `avatar-N` (preset) o URL HTTPS.
+  const avatar = dto.sender.avatar ? fromAvatarResponse(dto.sender.avatar) : undefined;
   return {
     id: dto.id,
     cursor: dto.cursor,
@@ -28,9 +31,8 @@ export function toMessage(dto: MessageDto, selfUid: string | null): ChatMessage 
     authorId: dto.sender.uid,
     authorName: name,
     authorInitial: name.trim().charAt(0).toUpperCase(),
-    tone: (TONES as string[]).includes(dto.sender.avatar ?? '')
-      ? (dto.sender.avatar as AvatarTone)
-      : toneFor(dto.sender.uid),
+    tone: (TONES as string[]).includes(avatar ?? '') ? (avatar as AvatarTone) : toneFor(dto.sender.uid),
+    ...(avatar ? { avatar } : {}),
     text: dto.text,
     attachments: (dto.attachments ?? []).map(toAttachment),
     sentAt: dto.createdAt,

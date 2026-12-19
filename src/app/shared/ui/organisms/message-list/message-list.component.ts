@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, effect, input, output, signal, untracked, viewChild } from '@angular/core';
 
 import { formatBytes } from '../../../utils/file-validation';
+import { AvatarComponent } from '../../atoms/avatar/avatar.component';
 import { IconComponent } from '../../atoms/icon/icon.component';
 import { SpinnerComponent } from '../../atoms/spinner/spinner.component';
 import { EmptyStateComponent } from '../../molecules/empty-state/empty-state.component';
@@ -18,15 +19,14 @@ export interface MessageView {
   authorName: string;
   authorInitial: string;
   tone: 'peach' | 'mint' | 'sky' | 'rose' | 'lavender';
+  /** Foto HTTPS o preset del perfil del autor; si falta, se usa `tone` con iniciales. */
+  avatar?: string;
   text: string;
   attachments: MessageAttachmentView[];
   sentAt: string;
   own: boolean;
 }
 
-const TONE_BG: Record<MessageView['tone'], string> = {
-  peach: 'bg-tile-peach', mint: 'bg-tile-mint', sky: 'bg-tile-sky', rose: 'bg-tile-rose', lavender: 'bg-lavender'
-};
 const timeFormat = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', hour12: false });
 const dayFormat = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -40,7 +40,7 @@ interface Group { day: string; items: MessageView[] }
 @Component({
   selector: 'app-message-list',
   standalone: true,
-  imports: [EmptyStateComponent, IconComponent, SpinnerComponent],
+  imports: [AvatarComponent, EmptyStateComponent, IconComponent, SpinnerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="relative h-full min-h-0">
@@ -75,7 +75,7 @@ interface Group { day: string; items: MessageView[] }
                 <ol class="space-y-4">
                   @for (m of group.items; track m.id) {
                     <li class="flex gap-2.5" [class.flex-row-reverse]="m.own">
-                      <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-ink" [class]="tone(m)" aria-hidden="true">{{ m.authorInitial }}</span>
+                      <app-avatar class="shrink-0" [name]="m.authorName" [tone]="m.avatar ?? m.tone" [size]="32" />
                       <div class="min-w-0 max-w-[85%]" [class.text-right]="m.own">
                         <p class="text-[11px] text-muted"><span class="font-semibold text-ink">{{ m.own ? 'Tú' : m.authorName }}</span> · <time [attr.datetime]="m.sentAt">{{ time(m) }}</time></p>
                         @if (m.text) {
@@ -192,9 +192,6 @@ export class MessageListComponent {
     this.hasNew.set(false);
   }
 
-  protected tone(m: MessageView): string {
-    return TONE_BG[m.tone];
-  }
   protected time(m: MessageView): string {
     return timeFormat.format(new Date(m.sentAt));
   }

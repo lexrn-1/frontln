@@ -86,7 +86,8 @@ export class MockChatService extends ChatService {
       map((attachments) => {
         const message: ChatMessage = {
           id: request.clientMessageId, roomId, authorId: profile?.uid ?? 'me', authorName: name,
-          authorInitial: name.charAt(0).toUpperCase(), tone: 'rose', text: request.text, attachments,
+          authorInitial: name.charAt(0).toUpperCase(), tone: 'rose',
+          ...(profile?.avatar ? { avatar: profile.avatar } : {}), text: request.text, attachments,
           sentAt: new Date().toISOString(), own: true
         };
         all.push(message);

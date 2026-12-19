@@ -20,6 +20,8 @@ export interface ChatMessage {
   authorName: string;
   authorInitial: string;
   tone: AvatarTone;
+  /** Avatar del perfil del autor (foto HTTPS o preset); `tone` es el respaldo si falta o no carga. */
+  avatar?: string;
   text: string;
   attachments: FileAttachment[];
   /** ISO 8601 UTC. */

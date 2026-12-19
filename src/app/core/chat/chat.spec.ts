@@ -125,6 +125,16 @@ describe('chat mappers (propuesta de contrato)', () => {
       mimeType: 'application/pdf',
     });
     expect(toMessage(dto, 'other').own).toBeFalse();
+    expect(toMessage(dto, 'u1').avatar).toBeUndefined();
+  });
+
+  it('keeps the sender profile avatar (photo URL or preset)', () => {
+    const photo = 'https://lh3.googleusercontent.com/a/photo';
+    const withPhoto = toMessage({ ...dto, sender: { ...dto.sender, avatar: photo } }, 'u1');
+    expect(withPhoto.avatar).toBe(photo);
+    const withPreset = toMessage({ ...dto, sender: { ...dto.sender, avatar: 'avatar-2' } }, 'u1');
+    expect(withPreset.avatar).toBe('mint');
+    expect(withPreset.tone).toBe('mint');
   });
 
   it('orders pages chronologically and builds conversation previews', () => {
