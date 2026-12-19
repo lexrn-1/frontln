@@ -333,10 +333,9 @@ export class SocketRealtimeService extends RealtimeService {
   }
   leaveRoom(roomId: string): void {
     if (this.desired !== roomId) return;
-    ++this.epoch;
-    this.desired = null;
-    this.snapshot.set(null);
-    if (this.socket?.connected) void this.request('room:leave', roomId, {}).catch(() => undefined);
+    // Namespace disconnect removes presence server-side and stops Firebase checks
+    // while the user is outside the room. A later enter creates a fresh connection.
+    this.disconnect();
   }
   disconnect(): void {
     ++this.epoch;

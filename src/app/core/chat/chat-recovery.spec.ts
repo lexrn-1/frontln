@@ -77,6 +77,9 @@ describe('Chat recovery and session boundaries', () => {
       message: dto('new', '02'),
     });
     expect(store.chatOf('room').messages.map((m) => m.id)).toEqual(['old', 'new']);
+    expect(api.listMessages).toHaveBeenCalledTimes(1); // no second history read immediately after loading
+    events.next({ type:'room.snapshot',roomId:'room',snapshot:TestBed.inject(RealtimeService).snapshot()! });
+    await Promise.resolve();
     expect(api.listMessages).toHaveBeenCalledWith('room', {
       limit: 100,
       after: 'cursor-new',

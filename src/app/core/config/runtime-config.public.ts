@@ -56,14 +56,14 @@ export const runtimeConfig = {
    * acceso se protege con dominios autorizados en Firebase Auth y reglas de seguridad.
    */
   firebase: {
-    apiKey: "AIzaSyB44bI52PeO5Uz1ot9L3i8FPXQQl3pFqeY",
-    authDomain: "appmeet-test.firebaseapp.com",
-    projectId: "appmeet-test",
-    storageBucket: "appmeet-test.firebasestorage.app",
-    messagingSenderId: "228122883870",
-    appId: "1:228122883870:web:13ff71110a0a874593fb0f",
-    measurementId: "G-HEY02DT0DC"
-  },
+    apiKey: 'AIzaSyD_4EiqpXD1kZs9jYBWb7CfbA0MsxUkCXU',
+    authDomain: 'appmeet-dev.firebaseapp.com',
+    projectId: 'appmeet-dev',
+    storageBucket: 'appmeet-dev.firebasestorage.app',
+    messagingSenderId: '594558549571',
+    appId: '1:594558549571:web:dbd6d821acb7ce5a435ef6',
+    measurementId: 'G-YRBCV8EWY3',
+  },khk
 };
 
 

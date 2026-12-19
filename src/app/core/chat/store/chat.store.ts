@@ -142,6 +142,7 @@ export class ChatStore {
     }
     if (epoch !== this.epoch) return;
     const current = this.rooms()[roomId];
+    let loadedHistory = false;
     if (!current || current.state === 'idle' || current.state === 'error' || current.historyError) {
       this.patch(roomId, { state: 'loading', error: null, historyError: null });
       try {
@@ -154,6 +155,7 @@ export class ChatStore {
           state: 'ready',
           historyError: null,
         });
+        loadedHistory = true;
       } catch (error) {
         if (epoch !== this.epoch) return;
         const live = this.canSend(roomId);
@@ -165,7 +167,7 @@ export class ChatStore {
         return;
       }
     }
-    if (!this.isDemo) await this.recover(roomId);
+    if (!this.isDemo && !loadedHistory) await this.recover(roomId);
     await this.markRead(roomId);
   }
 
